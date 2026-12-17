@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Options Calculator — Black-Scholes &amp; Binomial Option Pricing</title>
+  <meta name="description" content="Open-source options calculator in pure Python: Black-Scholes price and Greeks (delta, gamma, vega, theta), 100-step CRR binomial cross-check, and breakeven." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+:root { --bg: #070b12; --bg-elevated: #0d1420; --bg-card: rgba(15, 23, 36, 0.78); --border: rgba(148, 163, 184, 0.14); --border-strong: rgba(192, 132, 252, 0.36); --text: #f1f5f9; --text-muted: #94a3b8; --text-dim: #64748b; --accent: #c084fc; --accent-2: #38bdf8; --accent-glow: rgba(192, 132, 252, 0.16); --radius: 14px; --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: var(--sans); background-color: var(--bg); color: var(--text); line-height: 1.6; -webkit-font-smoothing: antialiased; background-image: radial-gradient(ellipse 80% 50% at 50% -15%, rgba(192, 132, 252, 0.15), transparent 70%), radial-gradient(ellipse 60% 40% at 85% 15%, rgba(56, 189, 248, 0.09), transparent 65%), linear-gradient(to right, rgba(148, 163, 184, 0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(148, 163, 184, 0.035) 1px, transparent 1px); background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px; overflow-x: hidden; }
+a { color: inherit; text-decoration: none; }
+.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.container { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+header { position: sticky; top: 0; z-index: 40; backdrop-filter: blur(14px); background: rgba(7, 11, 18, 0.8); border-bottom: 1px solid var(--border); }
+.nav { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.98rem; letter-spacing: -0.02em; white-space: nowrap; }
+.brand-mark { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(135deg, rgba(192, 132, 252, 0.24), rgba(56, 189, 248, 0.22)); border: 1px solid var(--border-strong); color: var(--accent); font-family: var(--mono); font-size: 0.78rem; font-weight: 700; }
+.nav-links { display: flex; align-items: center; gap: 22px; font-size: 0.9rem; color: var(--text-muted); }
+.nav-links a:hover { color: var(--text); }
+.nav-social { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; color: var(--text-muted); transition: color 0.18s ease, background 0.18s ease; }
+.nav-social:hover { color: var(--accent); background: rgba(192, 132, 252, 0.1); }
+.nav-cta { padding: 8px 14px; border-radius: 9px; background: rgba(192, 132, 252, 0.12); border: 1px solid var(--border-strong); color: var(--accent) !important; font-weight: 600; font-size: 0.85rem; white-space: nowrap; transition: background 0.18s ease, transform 0.18s ease; }
+.nav-cta:hover { background: rgba(192, 132, 252, 0.22); transform: translateY(-1px); }
+.hero { padding: 76px 0 48px; text-align: center; }
+.badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.28); color: #7dd3fc; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.02em; margin-bottom: 22px; }
+.badge-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 10px var(--accent-2); }
+h1 { font-size: clamp(2.4rem, 6vw, 4.1rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.08; margin-bottom: 18px; background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.hero-sub { max-width: 670px; margin: 0 auto 30px; font-size: 1.1rem; color: var(--text-muted); }
+.hero-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-bottom: 42px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 20px; border-radius: 10px; font-weight: 600; font-size: 0.94rem; border: 1px solid var(--border); transition: all 0.18s ease; cursor: pointer; font-family: inherit; }
+.btn-primary { background: linear-gradient(135deg, #c084fc, #a855f7); color: #0e061a; border-color: transparent; box-shadow: 0 10px 30px rgba(192, 132, 252, 0.24); }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px rgba(192, 132, 252, 0.34); }
+.btn-secondary { background: var(--bg-elevated); color: var(--text); }
+.btn-secondary:hover { border-color: rgba(148, 163, 184, 0.35); background: #131d2e; }
+.terminal { max-width: 840px; margin: 0 auto; text-align: left; background: #0a101b; border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(192, 132, 252, 0.06); overflow: hidden; }
+.terminal-bar { display: flex; align-items: center; justify-content: space-between; padding: 11px 16px; background: rgba(15, 23, 36, 0.9); border-bottom: 1px solid var(--border); }
+.dots { display: flex; gap: 7px; }
+.dots span { width: 10px; height: 10px; border-radius: 50%; }
+.dots span:nth-child(1) { background: #ef4444; opacity: 0.85; }
+.dots span:nth-child(2) { background: #f59e0b; opacity: 0.85; }
+.dots span:nth-child(3) { background: #10b981; opacity: 0.85; }
+.terminal-title { font-family: var(--mono); font-size: 0.76rem; color: var(--text-dim); }
+.copy-btn { font-family: var(--mono); font-size: 0.75rem; color: var(--text-muted); background: rgba(148, 163, 184, 0.08); border: 1px solid var(--border); padding: 4px 10px; border-radius: 6px; cursor: pointer; transition: all 0.15s ease; }
+.copy-btn:hover { color: var(--text); border-color: var(--border-strong); }
+.terminal pre { padding: 18px 22px; font-family: var(--mono); font-size: 0.83rem; line-height: 1.7; overflow-x: auto; color: #e2e8f0; }
+.prompt { color: var(--accent-2); user-select: none; }
+.cmd-comment { color: #64748b; }
+.cmd-flag { color: var(--accent); }
+.cmd-out { color: #e9d5ff; }
+section { padding: 52px 0; }
+.section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 26px; flex-wrap: wrap; }
+.kicker { font-family: var(--mono); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); margin-bottom: 6px; }
+h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; letter-spacing: -0.025em; }
+.section-desc { color: var(--text-muted); max-width: 530px; font-size: 0.96rem; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; backdrop-filter: blur(8px); transition: border-color 0.2s ease, transform 0.2s ease; }
+.card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+.model-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.model-title { font-weight: 600; font-size: 0.98rem; }
+.model-tag { font-family: var(--mono); font-size: 0.71rem; color: var(--accent); background: rgba(192, 132, 252, 0.1); border: 1px solid rgba(192, 132, 252, 0.28); padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
+.model-desc { font-size: 0.86rem; color: var(--text-muted); line-height: 1.55; }
+.meta-strip { margin-top: 18px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.mini-card { background: rgba(13, 20, 32, 0.68); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; display: flex; align-items: center; gap: 12px; }
+.mini-icon { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: rgba(192, 132, 252, 0.1); border: 1px solid rgba(192, 132, 252, 0.26); color: var(--accent); font-family: var(--mono); font-size: 0.78rem; font-weight: 700; flex-shrink: 0; }
+.mini-card strong { display: block; font-size: 0.92rem; font-weight: 600; }
+.mini-card span { font-size: 0.82rem; color: var(--text-muted); }
+/* Interactive Demo */ .demo-shell { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: 0 22px 60px rgba(0, 0, 0, 0.42); }
+.demo-topbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 14px 20px; background: rgba(15, 23, 36, 0.9); border-bottom: 1px solid var(--border); }
+.seg-group { display: inline-flex; background: rgba(7, 11, 18, 0.85); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 4px; }
+.seg-btn { font-family: var(--mono); font-size: 0.8rem; font-weight: 700; color: var(--text-muted); background: transparent; border: none; padding: 6px 14px; border-radius: 7px; cursor: pointer; transition: all 0.16s ease; }
+.seg-btn.active { background: var(--accent); color: #0e061a; }
+.preset-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.preset-btn { font-family: var(--sans); font-size: 0.8rem; font-weight: 600; color: var(--text-muted); background: rgba(148, 163, 184, 0.08); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; cursor: pointer; transition: all 0.16s ease; }
+.preset-btn:hover { color: var(--text); border-color: var(--border-strong); }
+.preset-btn.active { color: #7dd3fc; background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.36); }
+.demo-body { padding: 22px; }
+.inputs-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+.field { background: rgba(7, 11, 18, 0.55); border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; }
+.field label { display: block; font-size: 0.76rem; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
+.field input[type="number"] { width: 100%; background: rgba(15, 23, 36, 0.9); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; color: var(--text); font-family: var(--mono); font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.field input[type="number"]:focus { outline: none; border-color: var(--accent); }
+.kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.kpi-card { background: rgba(7, 11, 18, 0.65); border: 1px solid var(--border); border-radius: 12px; padding: 15px; }
+.kpi-label { font-family: var(--mono); font-size: 0.71rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); margin-bottom: 6px; }
+.kpi-value { font-family: var(--mono); font-size: 1.46rem; font-weight: 700; color: var(--text); line-height: 1.2; }
+.kpi-value.accent { color: var(--accent); }
+.kpi-value.cyan { color: var(--accent-2); }
+.kpi-sub { font-size: 0.77rem; color: var(--text-muted); margin-top: 5px; }
+.moneyness-badge { display: inline-flex; align-items: center; font-family: var(--mono); font-size: 0.74rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+.m-itm { background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.34); color: #6ee7b7; }
+.m-atm { background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.34); color: #7dd3fc; }
+.m-otm { background: rgba(192, 132, 252, 0.14); border: 1px solid rgba(192, 132, 252, 0.34); color: #d8b4fe; }
+.greeks-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.greek-card { background: rgba(13, 20, 32, 0.72); border: 1px solid var(--border); border-radius: 10px; padding: 13px 14px; }
+.greek-top { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+.greek-name { font-family: var(--mono); font-size: 0.78rem; color: var(--text-muted); font-weight: 600; }
+.greek-val { font-family: var(--mono); font-size: 1.08rem; font-weight: 700; color: var(--text); }
+.greek-track { height: 5px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); overflow: hidden; }
+.greek-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.2s ease; }
+.chart-panel { background: rgba(7, 11, 18, 0.6); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 16px; }
+.chart-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.chart-title { font-size: 0.9rem; font-weight: 600; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 14px; font-family: var(--mono); font-size: 0.74rem; color: var(--text-muted); }
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.line-swatch { width: 16px; height: 2px; display: inline-block; }
+.svg-wrap { width: 100%; overflow-x: auto; }
+.svg-wrap svg { display: block; width: 100%; height: auto; min-width: 520px; }
+.cli-readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: 10px; background: #060a11; border: 1px solid var(--border); font-family: var(--mono); font-size: 0.8rem; color: #cbd5e1; overflow-x: auto; }
+.cli-readout code { white-space: nowrap; color: #e9d5ff; }
+/* FAQ */ .faq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+details { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; transition: border-color 0.2s ease; }
+details[open] { border-color: var(--border-strong); }
+summary { list-style: none; cursor: pointer; font-weight: 600; font-size: 0.98rem; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: '+'; font-family: var(--mono); color: var(--accent); font-size: 1.1rem; flex-shrink: 0; }
+details[open] summary::after { content: '\2212'; }
+details p { margin-top: 12px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.62; }
+details code { font-family: var(--mono); font-size: 0.82rem; color: var(--accent); background: rgba(192, 132, 252, 0.08); padding: 2px 6px; border-radius: 5px; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+*, *::before, *::after { transition: none !important; animation: none !important; }
+ }
+footer { border-top: 1px solid var(--border); padding: 32px 0 46px; margin-top: 18px; }
+.footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 0.88rem; color: var(--text-dim); }
+.footer-links { display: inline-flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.footer-links a:hover { color: var(--accent); }
+.disclaimer { color: var(--text-muted); font-weight: 500; }
+@media (max-width: 960px) {
+  .grid-4, .kpi-grid, .greeks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.inputs-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.meta-strip { grid-template-columns: 1fr; }
+.faq-grid { grid-template-columns: 1fr; }
+ }
+@media (max-width: 600px) {
+  .nav-links a:not(.nav-cta):not(.nav-social) { display: none; }
+.grid-4, .kpi-grid, .greeks-grid, .inputs-row { grid-template-columns: 1fr; }
+.container { padding: 0 16px; }
+.demo-body { padding: 16px; }
+ }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="#" class="brand">
+        <span class="brand-mark">OC</span>
+        <span>options-calculator</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#model">Pricing Engine</a>
+        <a href="#quickstart">Quick Start</a>
+        <a href="#demo">Calculator</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://t.me/yyexe" target="_blank" rel="noopener noreferrer" aria-label="Telegram @yyexe" title="Telegram @yyexe" class="nav-social"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M21.944 4.112a1.25 1.25 0 0 0-1.355-.202L2.768 11.177a1.15 1.15 0 0 0 .084 2.164l4.53 1.483 1.755 5.458a1.05 1.05 0 0 0 1.737.417l2.548-2.487 4.745 3.495a1.22 1.22 0 0 0 1.918-.723l2.927-15.49a1.25 1.25 0 0 0-.068-1.382ZM18.43 7.64l-8.442 7.56a.55.55 0 0 0-.176.33l-.34 2.707-.948-2.95 9.906-7.647Z"/></svg></a>
+        <a href="https://github.com/options-calculator" class="nav-cta" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="badge">
+          <span class="badge-dot"></span>
+          Open-Source Python CLI · Black-Scholes + CRR Tree · Pure Stdlib
+        </div>
+        <h1>Options Calculator</h1>
+        <p class="hero-sub">
+          Pure-Python European option pricing engine. Compute Black-Scholes fair value, full Greeks (Delta, Gamma, Vega, daily Theta), 100-step Cox-Ross-Rubinstein binomial cross-check, and expiration breakeven.
+        </p>
+        <div class="hero-actions">
+          <a href="#demo" class="btn btn-primary">Open Pricing Terminal</a>
+          <a href="#quickstart" class="btn btn-secondary">CLI Quick Start</a>
+        </div>
+
+        <div class="terminal" id="quickstart">
+          <div class="terminal-bar">
+            <div class="dots" aria-hidden="true"><span></span><span></span><span></span></div>
+            <span class="terminal-title">bash — options-calculator</span>
+            <button type="button" class="copy-btn" id="copyCmdBtn">Copy</button>
+          </div>
+          <pre><span class="cmd-comment"># Clone and price a 6-month OTM Call (S=100, K=105, r=5%, sigma=20%)</span>
+<span class="prompt">$ </span>git clone https://github.com/options-calculator.git
+<span class="prompt">$ </span>cd options-calculator
+<span class="prompt">$ </span>python -m options_calculator price <span class="cmd-flag">--type call --S 100 --K 105 --T 0.5 --r 0.05 --sigma 0.2</span>
+<span class="cmd-out">{"price": 4.5817, "delta": 0.4612, "gamma": 0.0281, "vega": 28.0757, "theta": -0.0211, "binomial": 4.5886, "breakeven": 109.58}</span></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="model">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="kicker">Quantitative Architecture</div>
+            <h2>Dual-Model Option Pricing &amp; Greeks</h2>
+          </div>
+          <p class="section-desc">
+            Combines exact analytical Black-Scholes formulas with a 100-step recombining Cox-Ross-Rubinstein lattice inside <code>options_calculator/core.py</code>.
+          </p>
+        </div>
+
+        <div class="grid-4">
+          <article class="card">
+            <div class="model-top">
+              <span class="model-title">Black-Scholes Closed Form</span>
+              <span class="model-tag">erf() CDF</span>
+            </div>
+            <p class="model-desc">
+              Evaluates <code>N(d1)</code> and <code>N(d2)</code> via <code>math.erf(x / sqrt(2))</code> for exact analytical call and put fair value without scipy.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="model-top">
+              <span class="model-title">First &amp; Second Greeks</span>
+              <span class="model-tag">Δ Γ ν Θ</span>
+            </div>
+            <p class="model-desc">
+              Reports directional Delta, curvature Gamma, volatility sensitivity Vega, and calendar daily Theta (<code>theta / 365.0</code>) to 4 decimals.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="model-top">
+              <span class="model-title">100-Step CRR Tree</span>
+              <span class="model-tag">steps=100</span>
+            </div>
+            <p class="model-desc">
+              Runs a discrete Cox-Ross-Rubinstein lattice (<code>u = exp(sigma * sqrt(dt))</code>, <code>d = 1 / u</code>) to cross-check convergence.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="model-top">
+              <span class="model-title">Zero Dependencies</span>
+              <span class="model-tag">stdlib</span>
+            </div>
+            <p class="model-desc">
+              Built exclusively on Python's <code>math</code>, <code>argparse</code>, and <code>json</code> modules — instant execution with no C extensions or network calls.
+            </p>
+          </article>
+        </div>
+
+        <div class="meta-strip">
+          <div class="mini-card">
+            <div class="mini-icon">math</div>
+            <div>
+              <strong>Stdlib math Only</strong>
+              <span>No NumPy or SciPy installation required; clones and runs in milliseconds.</span>
+            </div>
+          </div>
+          <div class="mini-card">
+            <div class="mini-icon">C/P</div>
+            <div>
+              <strong>Call &amp; Put Parity</strong>
+              <span>Switch between <code>--type call</code> and <code>--type put</code> with symmetric put-call greeks.</span>
+            </div>
+          </div>
+          <div class="mini-card">
+            <div class="mini-icon">JSON</div>
+            <div>
+              <strong>JSON CLI Output</strong>
+              <span>Emits price, 4 Greeks, CRR binomial estimate, and breakeven ready for scripting.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="demo">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="kicker">Interactive Pricing Terminal</div>
+            <h2>Black-Scholes &amp; CRR Pricing Lab</h2>
+          </div>
+          <p class="section-desc">
+            Adjust Spot, Strike, Expiry, Rate, and Implied Volatility to compute live analytical prices, 100-step CRR convergence, Greeks, and P&amp;L curves.
+          </p>
+        </div>
+
+        <div class="demo-shell">
+          <div class="demo-topbar">
+            <div class="seg-group" role="group" aria-label="Option type">
+              <button type="button" class="seg-btn active" id="btnCall">CALL</button>
+              <button type="button" class="seg-btn" id="btnPut">PUT</button>
+            </div>
+            <div class="preset-group" role="group" aria-label="Option presets">
+              <button type="button" class="preset-btn active" data-preset="otm">OTM Call</button>
+              <button type="button" class="preset-btn" data-preset="atm">ATM Straddle Leg</button>
+              <button type="button" class="preset-btn" data-preset="put">Protective Put</button>
+            </div>
+          </div>
+
+          <div class="demo-body">
+            <div class="inputs-row">
+              <div class="field">
+                <label for="inS">Spot Price S ($)</label>
+                <input type="number" id="inS" min="1" max="10000" step="1" value="100" />
+              </div>
+              <div class="field">
+                <label for="inK">Strike Price K ($)</label>
+                <input type="number" id="inK" min="1" max="10000" step="1" value="105" />
+              </div>
+              <div class="field">
+                <label for="inT">Time to Expiry T (yrs)</label>
+                <input type="number" id="inT" min="0.01" max="10" step="0.05" value="0.5" />
+              </div>
+              <div class="field">
+                <label for="inR">Risk-Free Rate r (%)</label>
+                <input type="number" id="inR" min="0" max="25" step="0.25" value="5.0" />
+              </div>
+              <div class="field">
+                <label for="inSig">Volatility σ (%)</label>
+                <input type="number" id="inSig" min="1" max="200" step="1" value="20.0" />
+              </div>
+            </div>
+
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-label">Black-Scholes Price</div>
+                <div class="kpi-value accent num" id="kpiBs">$4.5817</div>
+                <div class="kpi-sub num" id="kpiBsSub">Intrinsic: $0.00 · Time: $4.58</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">CRR Binomial (100-Step)</div>
+                <div class="kpi-value cyan num" id="kpiBin">$4.5886</div>
+                <div class="kpi-sub num" id="kpiBinDiff">Convergence Δ: +0.69 bps</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Expiration Breakeven</div>
+                <div class="kpi-value num" id="kpiBe">$109.58</div>
+                <div class="kpi-sub num" id="kpiBeSub">+9.58% move from Spot</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Moneyness</div>
+                <div style="margin:4px 0 6px;"><span class="moneyness-badge m-otm" id="kpiMoneyBadge">OTM</span></div>
+                <div class="kpi-sub num" id="kpiMoneySub">Spot $100.00 vs Strike $105.00</div>
+              </div>
+            </div>
+
+            <div class="greeks-grid">
+              <div class="greek-card">
+                <div class="greek-top">
+                  <span class="greek-name">Delta (Δ)</span>
+                  <span class="greek-val num" id="gDelta">0.4612</span>
+                </div>
+                <div class="greek-track"><div class="greek-fill" id="barDelta" style="width: 46%;"></div></div>
+              </div>
+              <div class="greek-card">
+                <div class="greek-top">
+                  <span class="greek-name">Gamma (Γ)</span>
+                  <span class="greek-val num" id="gGamma">0.0281</span>
+                </div>
+                <div class="greek-track"><div class="greek-fill" id="barGamma" style="width: 56%;"></div></div>
+              </div>
+              <div class="greek-card">
+                <div class="greek-top">
+                  <span class="greek-name">Vega (ν)</span>
+                  <span class="greek-val num" id="gVega">28.0757</span>
+                </div>
+                <div class="greek-track"><div class="greek-fill" id="barVega" style="width: 56%;"></div></div>
+              </div>
+              <div class="greek-card">
+                <div class="greek-top">
+                  <span class="greek-name">Theta (Θ / day)</span>
+                  <span class="greek-val num" id="gTheta">-0.0211</span>
+                </div>
+                <div class="greek-track"><div class="greek-fill" id="barTheta" style="width: 42%;"></div></div>
+              </div>
+            </div>
+
+            <div class="chart-panel">
+              <div class="chart-head">
+                <span class="chart-title">Payoff &amp; Black-Scholes Value Curve (0.6×K to 1.4×K)</span>
+                <div class="chart-legend">
+                  <span class="legend-item"><span class="line-swatch" style="background:#c084fc;"></span>Current BS P&amp;L</span>
+                  <span class="legend-item"><span class="line-swatch" style="border-top:2px dashed #38bdf8;"></span>Expiration P&amp;L</span>
+                  <span class="legend-item"><span class="line-swatch" style="background:#10b981;"></span>Spot / Strike / BE</span>
+                </div>
+              </div>
+              <div class="svg-wrap">
+                <svg id="payoffChart" viewBox="0 0 760 245" role="img" aria-label="Option expiration payoff and current Black-Scholes P&amp;L diagram"></svg>
+              </div>
+            </div>
+
+            <div class="cli-readout">
+              <code id="liveCliCmd">python -m options_calculator price --type call --S 100 --K 105 --T 0.5 --r 0.05 --sigma 0.2</code>
+              <button type="button" class="copy-btn" id="copyLiveBtn">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" aria-labelledby="faq-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="kicker">Documentation</div>
+            <h2 id="faq-heading">Frequently Asked Questions</h2>
+          </div>
+        </div>
+
+        <div class="faq-grid">
+          <details open>
+            <summary>Why do Black-Scholes and the 100-step CRR binomial price differ slightly?</summary>
+            <p>
+              Black-Scholes evaluates continuous-time log-normal diffusion in closed form, while the Cox-Ross-Rubinstein binomial tree discretizes time into <code>steps=100</code> up/down jumps. At 100 steps they typically converge within a few basis points (e.g., <code>4.5817</code> vs. <code>4.5886</code>).
+            </p>
+          </details>
+
+          <details open>
+            <summary>What units are used for Theta and Vega in the CLI output?</summary>
+            <p>
+              Matching <code>options_calculator/core.py</code>, <code>theta</code> is annualized decay divided by <code>365.0</code> (daily option price decay in dollars per calendar day), and <code>vega</code> is <code>S * N'(d1) * sqrt(T)</code> per 1.00 (100 percentage points) change in volatility.
+            </p>
+          </details>
+
+          <details>
+            <summary>Does this model support dividends or American early exercise?</summary>
+            <p>
+              The CLI models European calls and puts with zero continuous dividend yield (<code>q = 0</code>). By put-call parity without dividends, American calls equal European calls; the binomial tree in <code>core.py</code> can be extended with <code>max(intrinsic, hold)</code> at each node if needed.
+            </p>
+          </details>
+
+          <details>
+            <summary>Do I need SciPy or NumPy to run options-calculator?</summary>
+            <p>
+              No. The cumulative normal distribution uses Python's built-in <code>math.erf()</code>, so the entire package runs cleanly on standard Python 3 with zero third-party dependencies.
+            </p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div class="footer-links">
+        <span>options-calculator · Open-Source Python CLI</span>
+        <a href="https://github.com/options-calculator" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+      <span class="disclaimer">Educational use only. Not investment advice.</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const PRESETS = {
+        otm: { type: 'call', S: 100, K: 105, T: 0.5,  r: 5.0, sigma: 20.0 },
+        atm: { type: 'call', S: 100, K: 100, T: 0.25, r: 4.5, sigma: 25.0 },
+        put: { type: 'put',  S: 100, K: 95,  T: 0.5,  r: 4.5, sigma: 22.0 }
+      };
+
+      let optType = 'call';
+
+      const el = {
+        btnCall: document.getElementById('btnCall'),
+        btnPut: document.getElementById('btnPut'),
+        S: document.getElementById('inS'),
+        K: document.getElementById('inK'),
+        T: document.getElementById('inT'),
+        r: document.getElementById('inR'),
+        sig: document.getElementById('inSig'),
+        kpiBs: document.getElementById('kpiBs'),
+        kpiBsSub: document.getElementById('kpiBsSub'),
+        kpiBin: document.getElementById('kpiBin'),
+        kpiBinDiff: document.getElementById('kpiBinDiff'),
+        kpiBe: document.getElementById('kpiBe'),
+        kpiBeSub: document.getElementById('kpiBeSub'),
+        kpiMoneyBadge: document.getElementById('kpiMoneyBadge'),
+        kpiMoneySub: document.getElementById('kpiMoneySub'),
+        gDelta: document.getElementById('gDelta'),
+        gGamma: document.getElementById('gGamma'),
+        gVega: document.getElementById('gVega'),
+        gTheta: document.getElementById('gTheta'),
+        barDelta: document.getElementById('barDelta'),
+        barGamma: document.getElementById('barGamma'),
+        barVega: document.getElementById('barVega'),
+        barTheta: document.getElementById('barTheta'),
+        chart: document.getElementById('payoffChart'),
+        liveCli: document.getElementById('liveCliCmd'),
+        copyCmdBtn: document.getElementById('copyCmdBtn'),
+        copyLiveBtn: document.getElementById('copyLiveBtn')
+      };
+
+      function erf(x) {
+        const sign = x < 0 ? -1 : 1;
+        x = Math.abs(x);
+        const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741, a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
+        const t = 1 / (1 + p * x);
+        const y = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+        return sign * y;
+      }
+
+      function normCdf(x) { return 0.5 * (1 + erf(x / Math.SQRT2)); }
+      function normPdf(x) { return Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI); }
+
+      function blackScholesRaw(kind, S, K, T, r, sigma) {
+        if (T <= 0 || sigma <= 0) {
+          const intrinsic = kind === 'call' ? Math.max(0, S - K) : Math.max(0, K - S);
+          const dlt = kind === 'call' ? (S > K ? 1 : 0) : (S < K ? -1 : 0);
+          return { price: intrinsic, delta: dlt, gamma: 0, vega: 0, theta: 0 };
+        }
+        const sqrtT = Math.sqrt(T);
+        const d1 = (Math.log(S / K) + (r + 0.5 * sigma * sigma) * T) / (sigma * sqrtT);
+        const d2 = d1 - sigma * sqrtT;
+        let price, delta, theta;
+        if (kind === 'call') {
+          price = S * normCdf(d1) - K * Math.exp(-r * T) * normCdf(d2);
+          delta = normCdf(d1);
+          theta = -(S * normPdf(d1) * sigma) / (2 * sqrtT) - r * K * Math.exp(-r * T) * normCdf(d2);
+        } else {
+          price = K * Math.exp(-r * T) * normCdf(-d2) - S * normCdf(-d1);
+          delta = normCdf(d1) - 1;
+          theta = -(S * normPdf(d1) * sigma) / (2 * sqrtT) + r * K * Math.exp(-r * T) * normCdf(-d2);
+        }
+        const gamma = normPdf(d1) / (S * sigma * sqrtT);
+        const vega = S * normPdf(d1) * sqrtT;
+        return { price, delta, gamma, vega, theta: theta / 365 };
+      }
+
+      function binomial(kind, S, K, T, r, sigma, steps = 100) {
+        const dt = T / steps;
+        const u = Math.exp(sigma * Math.sqrt(dt));
+        const d = 1 / u;
+        const p = (Math.exp(r * dt) - d) / (u - d);
+        const disc = Math.exp(-r * dt);
+        let vals = new Array(steps + 1);
+        for (let i = 0; i <= steps; i++) {
+          const st = S * Math.pow(u, steps - i) * Math.pow(d, i);
+          vals[i] = kind === 'call' ? Math.max(0, st - K) : Math.max(0, K - st);
+        }
+        for (let s = steps - 1; s >= 0; s--) {
+          for (let i = 0; i <= s; i++) {
+            vals[i] = disc * (p * vals[i] + (1 - p) * vals[i + 1]);
+          }
+        }
+        return vals[0];
+      }
+
+      function renderPayoffChart(kind, S, K, T, r, sigma, premium, breakeven) {
+        const W = 760, H = 245;
+        const pad = { top: 22, right: 24, bottom: 32, left: 56 };
+        const cw = W - pad.left - pad.right;
+        const ch = H - pad.top - pad.bottom;
+
+        const minSpot = K * 0.6;
+        const maxSpot = K * 1.4;
+        const pts = 64;
+        const xs = [];
+        const expPnl = [];
+        const bsPnl = [];
+
+        for (let i = 0; i <= pts; i++) {
+          const sp = minSpot + ((maxSpot - minSpot) * i) / pts;
+          xs.push(sp);
+          const intr = kind === 'call' ? Math.max(0, sp - K) : Math.max(0, K - sp);
+          expPnl.push(intr - premium);
+          const bsVal = blackScholesRaw(kind, sp, K, T, r, sigma).price;
+          bsPnl.push(bsVal - premium);
+        }
+
+        const minY = Math.min(-premium * 1.25, ...expPnl, ...bsPnl);
+        const maxY = Math.max(premium * 1.5, ...expPnl, ...bsPnl) * 1.08;
+        const spanY = Math.max(1, maxY - minY);
+
+        const toX = (sp) => pad.left + ((sp - minSpot) / (maxSpot - minSpot)) * cw;
+        const toY = (v) => pad.top + ch - ((v - minY) / spanY) * ch;
+
+        let svg = '';
+        for (let i = 0; i <= 4; i++) {
+          const val = minY + (spanY * i) / 4;
+          const y = toY(val);
+          svg += `<line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}" stroke="rgba(148,163,184,0.12)" stroke-dasharray="3 3"/>`;
+          svg += `<text x="${pad.left - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#64748b" font-family="JetBrains Mono, monospace" font-size="10">${val >= 0 ? '+$' : '-$'}${Math.abs(val).toFixed(0)}</text>`;
+        }
+
+        const zeroY = toY(0);
+        if (zeroY >= pad.top && zeroY <= pad.top + ch) {
+          svg += `<line x1="${pad.left}" y1="${zeroY.toFixed(1)}" x2="${W - pad.right}" y2="${zeroY.toFixed(1)}" stroke="rgba(241,245,249,0.28)" stroke-width="1.2"/>`;
+        }
+
+        const markers = [
+          { val: K, label: `K $${K.toFixed(0)}`, color: '#94a3b8' },
+          { val: S, label: `S $${S.toFixed(0)}`, color: '#10b981' },
+          { val: breakeven, label: `BE $${breakeven.toFixed(1)}`, color: '#f59e0b' }
+        ];
+        markers.forEach((m, idx) => {
+          if (m.val >= minSpot && m.val <= maxSpot) {
+            const mx = toX(m.val);
+            svg += `<line x1="${mx.toFixed(1)}" y1="${pad.top}" x2="${mx.toFixed(1)}" y2="${pad.top + ch}" stroke="${m.color}" stroke-opacity="0.55" stroke-dasharray="4 4"/>`;
+            svg += `<text x="${mx.toFixed(1)}" y="${idx === 2 ? pad.top + 12 : pad.top - 6}" text-anchor="middle" fill="${m.color}" font-family="JetBrains Mono, monospace" font-size="10">${m.label}</text>`;
+          }
+        });
+
+        const expPath = xs.map((sp, i) => `${i === 0 ? 'M' : 'L'}${toX(sp).toFixed(1)},${toY(expPnl[i]).toFixed(1)}`).join(' ');
+        const bsPath = xs.map((sp, i) => `${i === 0 ? 'M' : 'L'}${toX(sp).toFixed(1)},${toY(bsPnl[i]).toFixed(1)}`).join(' ');
+
+        svg += `<path d="${expPath}" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 4"/>`;
+        svg += `<path d="${bsPath}" fill="none" stroke="#c084fc" stroke-width="2.6"/>`;
+
+        if (S >= minSpot && S <= maxSpot) {
+          svg += `<circle cx="${toX(S).toFixed(1)}" cy="${toY(0).toFixed(1)}" r="4.5" fill="#10b981" stroke="#070b12" stroke-width="1.5"/>`;
+        }
+
+        [0, 0.25, 0.5, 0.75, 1].forEach(frac => {
+          const sp = minSpot + (maxSpot - minSpot) * frac;
+          svg += `<text x="${toX(sp).toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="#64748b" font-family="JetBrains Mono, monospace" font-size="10">$${sp.toFixed(0)}</text>`;
+        });
+
+        el.chart.innerHTML = svg;
+      }
+
+      function update() {
+        const S = Math.max(0.5, parseFloat(el.S.value) || 100);
+        const K = Math.max(0.5, parseFloat(el.K.value) || 105);
+        const T = Math.max(0.01, parseFloat(el.T.value) || 0.5);
+        const rPct = Math.max(0, Math.min(50, parseFloat(el.r.value) || 0));
+        const sigPct = Math.max(0.5, Math.min(300, parseFloat(el.sig.value) || 20));
+
+        const r = rPct / 100;
+        const sigma = sigPct / 100;
+
+        const bs = blackScholesRaw(optType, S, K, T, r, sigma);
+        const bin = binomial(optType, S, K, T, r, sigma, 100);
+        const price = Number(bs.price.toFixed(4));
+        const binPrice = Number(bin.toFixed(4));
+        const breakeven = Number((optType === 'call' ? K + price : K - price).toFixed(2));
+
+        const intrinsic = optType === 'call' ? Math.max(0, S - K) : Math.max(0, K - S);
+        const timeVal = Math.max(0, bs.price - intrinsic);
+
+        el.kpiBs.textContent = `$${price.toFixed(4)}`;
+        el.kpiBsSub.textContent = `Intrinsic: $${intrinsic.toFixed(2)} · Time: $${timeVal.toFixed(2)}`;
+
+        el.kpiBin.textContent = `$${binPrice.toFixed(4)}`;
+        const diffBps = S > 0 ? ((binPrice - price) / S) * 10000 : 0;
+        el.kpiBinDiff.textContent = `Convergence Δ: ${diffBps >= 0 ? '+' : ''}${diffBps.toFixed(2)} bps`;
+
+        el.kpiBe.textContent = `$${breakeven.toFixed(2)}`;
+        const movePct = ((breakeven - S) / S) * 100;
+        el.kpiBeSub.textContent = `${movePct >= 0 ? '+' : ''}${movePct.toFixed(2)}% move from Spot`;
+
+        let mLabel = 'ATM', mCls = 'm-atm';
+        const ratio = Math.abs(S - K) / K;
+        if (ratio > 0.005) {
+          const isItm = optType === 'call' ? S > K : S < K;
+          mLabel = isItm ? 'ITM' : 'OTM';
+          mCls = isItm ? 'm-itm' : 'm-otm';
+        }
+        el.kpiMoneyBadge.textContent = mLabel;
+        el.kpiMoneyBadge.className = `moneyness-badge ${mCls}`;
+        el.kpiMoneySub.textContent = `Spot $${S.toFixed(2)} vs Strike $${K.toFixed(2)}`;
+
+        const delta = Number(bs.delta.toFixed(4));
+        const gamma = Number(bs.gamma.toFixed(4));
+        const vega = Number(bs.vega.toFixed(4));
+        const theta = Number(bs.theta.toFixed(4));
+
+        el.gDelta.textContent = delta.toFixed(4);
+        el.gGamma.textContent = gamma.toFixed(4);
+        el.gVega.textContent = vega.toFixed(4);
+        el.gTheta.textContent = theta.toFixed(4);
+
+        el.barDelta.style.width = `${Math.min(100, Math.abs(delta) * 100).toFixed(1)}%`;
+        el.barGamma.style.width = `${Math.min(100, gamma * 1800).toFixed(1)}%`;
+        el.barVega.style.width = `${Math.min(100, (vega / Math.max(1, S * 0.5)) * 100).toFixed(1)}%`;
+        el.barTheta.style.width = `${Math.min(100, Math.abs(theta) * 1500).toFixed(1)}%`;
+
+        renderPayoffChart(optType, S, K, T, r, sigma, bs.price, breakeven);
+
+        el.liveCli.textContent = `python -m options_calculator price --type ${optType} --S ${S} --K ${K} --T ${T} --r ${Number(r.toFixed(4))} --sigma ${Number(sigma.toFixed(4))}`;
+      }
+
+      function setType(t) {
+        optType = t;
+        el.btnCall.classList.toggle('active', t === 'call');
+        el.btnPut.classList.toggle('active', t === 'put');
+      }
+
+      el.btnCall.addEventListener('click', () => {
+        setType('call');
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+        update();
+      });
+
+      el.btnPut.addEventListener('click', () => {
+        setType('put');
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+        update();
+      });
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const p = PRESETS[btn.dataset.preset];
+          setType(p.type);
+          el.S.value = p.S;
+          el.K.value = p.K;
+          el.T.value = p.T;
+          el.r.value = p.r;
+          el.sig.value = p.sigma;
+          update();
+        });
+      });
+
+      [el.S, el.K, el.T, el.r, el.sig].forEach(inp => {
+        inp.addEventListener('input', () => {
+          document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+          update();
+        });
+      });
+
+      async function bindCopy(button, getText) {
+        button.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(getText());
+            button.textContent = 'Copied';
+            setTimeout(() => { button.textContent = 'Copy'; }, 1600);
+          } catch (_) {
+            button.textContent = 'Select & Copy';
+          }
+        });
+      }
+
+      bindCopy(el.copyCmdBtn, () => [
+        'git clone https://github.com/options-calculator.git',
+        'cd options-calculator',
+        'python -m options_calculator price --type call --S 100 --K 105 --T 0.5 --r 0.05 --sigma 0.2'
+      ].join('\n'));
+
+      bindCopy(el.copyLiveBtn, () => el.liveCli.textContent);
+
+      update();
+    })();
+  </script>
+</body>
+</html>
