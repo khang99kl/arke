@@ -58,3 +58,18 @@ price 4.5817 | delta 0.4612 | binomial 4.5886 | breakeven 109.58
 ## Disclaimer
 
 Educational and informational use only. Not investment advice.
+
+## Citation
+
+```bibtex
+@software{options-calculator,
+  title = {Options Calculator},
+  author = {khang99kl},
+  year = {2026},
+  url = {https://github.com/khang99kl/options-calculator}
+}
+```
+
+Architecture: `core.py` (pure stdlib) → `__main__.py` (CLI) → `data/` (bundled CSV) → `docs/` (GitHub Pages landing).
+
+Code: https://github.com/khang99kl/options-calculator
