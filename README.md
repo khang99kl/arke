@@ -73,3 +73,7 @@ Educational and informational use only. Not investment advice.
 Architecture: `core.py` (pure stdlib) → `__main__.py` (CLI) → `data/` (bundled CSV) → `docs/` (GitHub Pages landing).
 
 Code: https://github.com/khang99kl/options-calculator
+
+## Markets & indices
+
+Price options on US underlyings — S&P 500 and Nasdaq-100 constituents, ETFs such as SPY and QQQ — and on index options linked to the Dow Jones Industrial Average, Hang Seng Index or Nikkei 225.
