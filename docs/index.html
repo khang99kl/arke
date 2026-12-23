@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>arke — fast, beautiful file explorer for Windows (Rust + GPUI)</title>
+<meta name="description" content="arke is a fast, beautiful file explorer for Windows built with Rust and GPUI: instant directory loads, tabs, previews and archive browsing.">
+<link rel="canonical" href="https://khang99kl.github.io/arke/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:title" content="arke — fast, beautiful Windows file explorer in Rust + GPUI">
+<meta property="og:description" content="Instant directory loads, tabs, previews and archives. Rust + GPUI, native on Windows.">
+<meta property="og:url" content="https://khang99kl.github.io/arke/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="arke — Windows file explorer">
+<meta name="twitter:description" content="Instant directory loads. Tabs, previews, archives.">
+<meta name="theme-color" content="#07120e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"arke","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows","description":"arke — a fast, beautiful file explorer for Windows built with Rust and GPUI, with instant directory loads, tabs, previews and archive browsing.","keywords":"arke","url":"https://khang99kl.github.io/arke/","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"softwareVersion":"v3.3.0","license":"https://opensource.org/licenses/MIT"}
+</script>
+<style>
+:root{
+  --bg:#07120e; --panel:#0c1e18; --panel2:#102a22; --line:#1c4034;
+  --acc:#2ee6a8; --acc2:#a7f3d0; --text:#e6fff6; --muted:#7fa397;
+  --sans:'Outfit',system-ui,-apple-system,Segoe UI,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.6;
+  background-image:radial-gradient(800px 480px at 15% 0%,rgba(46,230,168,.14),transparent 62%);}
+a{color:inherit}
+.pills{position:fixed;top:12px;right:16px;z-index:9999;display:flex;gap:8px;font-family:-apple-system,Segoe UI,sans-serif}
+.pills a{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;color:#fff;font-size:12px;font-weight:700;text-decoration:none}
+.pills .grp{background:#26A5E4}
+.pills .chn{background:#0ea5e9}
+.social{position:fixed;top:52px;right:16px;z-index:9999;display:flex;gap:8px}
+.social a,.social button{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--acc);cursor:pointer}
+.social svg{display:block}
+/* top nav: pill row centered */
+.nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(12px);background:rgba(7,18,14,.82);border-bottom:1px solid var(--line)}
+.nav .in{max-width:1080px;margin:0 auto;padding:0 22px;height:58px;display:flex;align-items:center;gap:20px}
+.nav b{font-weight:700;letter-spacing:-.02em}
+.nav a{text-decoration:none;font-size:13.5px;color:var(--muted)}
+.nav a:hover{color:var(--acc)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+/* hero: 2 col with explorer mock on right */
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:38px;align-items:center;padding:60px 0 30px}
+@media(max-width:900px){.hero{grid-template-columns:1fr}}
+.badge{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);border:1px solid var(--line);background:rgba(46,230,168,.06);padding:5px 11px;border-radius:8px}
+h1{font-size:clamp(40px,5.6vw,66px);line-height:1.02;letter-spacing:-.035em;margin:16px 0 12px;font-weight:700}
+h1 em{font-style:normal;color:var(--acc)}
+.sub{color:var(--muted);font-size:17px;max-width:48ch;margin:0 0 12px}
+.fire{font-family:var(--mono);font-size:12px;color:var(--acc2);margin:0 0 20px}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:11px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-weight:600;font-size:13.5px;text-decoration:none;cursor:pointer}
+.btn-p{background:var(--acc);border-color:var(--acc);color:#05120d}
+.term{border:1px solid var(--line);border-radius:12px;background:#04100b;overflow:hidden;max-width:520px}
+.term .bar{display:flex;justify-content:space-between;align-items:center;padding:8px 13px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11px;color:var(--muted)}
+.copy-btn{background:none;border:1px solid var(--line);border-radius:6px;color:var(--acc);font-family:var(--mono);font-size:10.5px;padding:3px 9px;cursor:pointer}
+.term pre{margin:0;padding:14px 16px;font-family:var(--mono);font-size:12.5px;line-height:1.85;color:#c8f4e3;overflow-x:auto}
+.term .p{color:var(--acc)}
+/* hero side: explorer mock */
+.mock{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel);box-shadow:0 26px 60px rgba(0,0,0,.55)}
+.mock .top{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--panel2);align-items:center}
+.mock .tab{font-family:var(--mono);font-size:11px;padding:4px 10px;border-radius:7px;background:#0b2119;color:var(--muted);border:1px solid var(--line)}
+.mock .tab.on{color:var(--acc);border-color:var(--acc)}
+.mock .path{padding:9px 12px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.mock .path b{color:var(--acc2);font-weight:500}
+.mock .rows{padding:8px 6px}
+.mock .row{display:flex;justify-content:space-between;padding:7px 10px;border-radius:8px;font-size:13px;font-family:var(--mono);color:#c9f2e2}
+.mock .row:nth-child(1){background:rgba(46,230,168,.1)}
+.mock .row span:last-child{color:var(--muted)}
+/* section */
+section{padding:46px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(24px,3vw,34px);letter-spacing:-.02em;margin:0 0 6px}
+.lead{color:var(--muted);margin:0 0 22px}
+/* cards: 2x2 squares with icon glyph */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:20px}
+.card .gl{width:44px;height:44px;border-radius:12px;background:rgba(46,230,168,.12);display:grid;place-items:center;font-size:20px;margin-bottom:12px}
+.card h3{margin:0 0 5px;font-size:15.5px}
+.card p{margin:0;color:var(--muted);font-size:13.5px}
+/* demo: explorer UI */
+.explorer{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+.ex-bar{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--panel2);flex-wrap:wrap}
+.ex-bar input{flex:1;min-width:150px;background:#07140f;border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12px;padding:7px 10px;outline:none}
+.ex-bar input:focus{border-color:var(--acc)}
+.ex-bar .crumb{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.ex-bar .crumb b{color:var(--acc2);font-weight:500}
+.ex-grid{display:grid;grid-template-columns:200px 1fr 220px;min-height:300px}
+@media(max-width:820px){.ex-grid{grid-template-columns:1fr}}
+.tree{border-right:1px solid var(--line);padding:10px;font-family:var(--mono);font-size:12px}
+.tree .item{padding:5px 8px;border-radius:7px;cursor:pointer;color:var(--muted)}
+.tree .item.on{background:rgba(46,230,168,.12);color:var(--acc)}
+.tree .item:hover{color:var(--acc2)}
+.files{padding:8px}
+.file{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13px;font-family:var(--mono)}
+.file:hover,.file.on{background:rgba(46,230,168,.09)}
+.file .sz{color:var(--muted);font-size:11.5px}
+.preview{border-left:1px solid var(--line);padding:14px;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.preview b{display:block;color:var(--text);font-size:13px;margin-bottom:8px}
+.preview .meta{line-height:1.9}
+.preview .thumb{height:70px;border-radius:8px;background:linear-gradient(135deg,#12382c,#0a1f19);margin-bottom:12px;border:1px solid var(--line);display:grid;place-items:center;color:var(--acc);font-size:22px}
+details{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:13px 16px;margin-bottom:9px}
+details summary{cursor:pointer;font-weight:600;font-size:14.5px}
+details p{color:var(--muted);font-size:13.5px;margin:8px 0 0}
+#community{border:1px solid var(--line);border-radius:16px;background:linear-gradient(130deg,#0e2a21,#07120e);padding:30px 24px;text-align:center;margin:30px 0 20px}
+#community .links{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+footer{text-align:center;padding:18px 0 40px;color:var(--muted);font-family:var(--mono);font-size:11.5px}
+footer a{color:var(--acc)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0e2a21;border:1px solid var(--acc);color:#d5fff0;padding:8px 15px;border-radius:8px;font-family:var(--mono);font-size:12px;opacity:0;transition:.25s;pointer-events:none;z-index:99999}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="pills">
+  <a class="grp" href="https://t.me/DHSpojia" target="_blank" rel="noopener noreferrer" aria-label="Telegram group DHSpojia">Group DHSpojia</a>
+  <a class="chn" href="https://t.me/YYshentou" target="_blank" rel="noopener noreferrer" aria-label="Telegram channel YYshentou">Channel YYshentou</a>
+</div>
+<div class="social">
+  <a href="https://t.me/yyexe" target="_blank" rel="noopener" aria-label="Telegram @yyexe" title="Telegram @yyexe"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg></a>
+  <button type="button" class="discord" data-copy="yyexee" title="Discord: yyexee (click to copy)" aria-label="Copy Discord username yyexee"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.44.87-.6 1.25a18.3 18.3 0 0 0-5.5 0c-.16-.39-.4-.87-.61-1.25a.08.08 0 0 0-.08-.04 19.74 19.74 0 0 0-4.88 1.52.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .09-.03c.46-.63.87-1.3 1.22-2a.08.08 0 0 0-.04-.11 13.1 13.1 0 0 1-1.87-.9.08.08 0 0 1-.01-.13l.37-.29a.07.07 0 0 1 .08-.01 14.2 14.2 0 0 0 12.06 0 .07.07 0 0 1 .08.01l.37.29c.05.04.05.11-.01.13-.6.35-1.22.65-1.87.9a.08.08 0 0 0-.04.11c.36.7.77 1.37 1.22 2a.08.08 0 0 0 .09.03 19.84 19.84 0 0 0 6-3.03.08.08 0 0 0 .03-.06c.5-5.18-.84-9.67-3.56-13.66a.06.06 0 0 0-.03-.03zM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42z"/></svg></button>
+</div>
+
+<nav class="nav"><div class="in">
+  <b>arke</b>
+  <a href="#what">What it does</a><a href="#demo">Live demo</a><a href="#faq">FAQ</a><a href="#community">Community</a>
+</div></nav>
+
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <div class="badge">◈ Rust + GPUI · Windows</div>
+      <h1><em>arke</em> — the explorer that loads before you blink</h1>
+      <p class="sub">arke is a fast, beautiful file explorer for Windows built with Rust and GPUI — instant directory loads, tabs, previews and archives in one native window.</p>
+      <p class="fire">🔥 The strongest arke — self-tested pass · always-latest releases + free beta channel</p>
+      <div class="cta">
+        <a class="btn btn-p" href="#demo">Browse the live demo</a>
+        <a class="btn" href="https://github.com/khang99kl/arke" target="_blank" rel="noopener">Source on GitHub</a>
+      </div>
+      <div class="term">
+        <div class="bar"><span>bash — arke quick start</span><button class="copy-btn" data-copy="git clone https://github.com/khang99kl/arke&#10;cd arke&#10;python -m arke">Copy</button></div>
+        <pre><span class="p">$</span> git clone https://github.com/khang99kl/arke
+<span class="p">$</span> cd arke
+<span class="p">$</span> python -m arke</pre>
+      </div>
+    </div>
+    <div class="mock" aria-hidden="true">
+      <div class="top"><span class="tab on">C:\Users</span><span class="tab">Projects</span><span class="tab">+</span></div>
+      <div class="path">arke://<b>C:\Users\you\Projects\arke</b></div>
+      <div class="rows">
+        <div class="row"><span>📁 src</span><span>14 items</span></div>
+        <div class="row"><span>📁 assets</span><span>3 items</span></div>
+        <div class="row"><span>📄 Cargo.toml</span><span>1.2 KB</span></div>
+        <div class="row"><span>🗜 release.zip</span><span>8.4 MB</span></div>
+        <div class="row"><span>📄 README.md</span><span>2.1 KB</span></div>
+      </div>
+    </div>
+  </header>
+
+  <section id="what">
+    <h2>What it does</h2>
+    <p class="lead">A replacement for the stock Windows Explorer that renders directories instantly and never stalls the UI.</p>
+    <div class="cards">
+      <div class="card"><div class="gl">⚡</div><h3>Instant directory loads</h3><p>Async scanning fills the view before the old explorer has finished the spinner.</p></div>
+      <div class="card"><div class="gl">🗂</div><h3>Tabs</h3><p>Many folders, one window — drag to reorder, restore on launch.</p></div>
+      <div class="card"><div class="gl">👁</div><h3>Previews</h3><p>Text, media and metadata in a side pane without launching another app.</p></div>
+      <div class="card"><div class="gl">🗜</div><h3>Archives</h3><p>Step into zips like folders; extract and inspect without a helper tool.</p></div>
+    </div>
+  </section>
+
+  <section id="demo">
+    <h2>Live demo — a working file browser</h2>
+    <p class="lead">Click a folder in the tree, type in the filter, pick a file to see its preview. Everything below is live DOM.</p>
+    <div class="explorer">
+      <div class="ex-bar">
+        <span class="crumb">arke://<b id="crumb">C:</b></span>
+        <input id="filter" placeholder="Filter files in this folder…" aria-label="Filter files">
+      </div>
+      <div class="ex-grid">
+        <div class="tree" id="tree"></div>
+        <div class="files" id="files"></div>
+        <div class="preview" id="preview"><b>Preview</b><div class="thumb">◧</div><div class="meta">Pick a file…</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <h2>FAQ</h2>
+    <details open><summary>What is arke?</summary><p>arke is a fast, beautiful file explorer for Windows built with Rust and GPUI: instant directory loads with tabs, previews and archive browsing.</p></details>
+    <details><summary>Why another file explorer?</summary><p>The stock one lags on big folders and hogs RAM. arke is native Rust + GPUI, so it stays responsive.</p></details>
+    <details><summary>Does it handle archives?</summary><p>Yes — zip archives open like folders in the same window.</p></details>
+    <details><summary>Is there a beta channel?</summary><p>Yes, free in the Telegram group; releases stay current.</p></details>
+  </section>
+
+  <div id="community">
+    <h2>Community</h2>
+    <p class="lead" style="margin:0">Suggest a feature, report a slow folder, grab the beta build.</p>
+    <div class="links">
+      <a class="btn btn-p" href="https://t.me/DHSpojia" target="_blank" rel="noopener noreferrer">Group DHSpojia</a>
+      <a class="btn" href="https://t.me/YYshentou" target="_blank" rel="noopener noreferrer">Channel YYshentou</a>
+      <a class="btn" href="https://t.me/yyexe" target="_blank" rel="noopener">Telegram @yyexe</a>
+    </div>
+  </div>
+  <footer>
+    <a href="https://khang99kl.github.io/arke/">khang99kl.github.io/arke</a> · MIT · Educational use only.
+  </footer>
+</div>
+<div class="toast" id="toast">Copied</div>
+
+<script>
+(function(){
+  var toast=document.getElementById('toast');
+  function say(t){toast.textContent=t;toast.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(function(){toast.classList.remove('show')},1500);}
+  function copy(v,label){
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(v).then(function(){say(label||'Copied');},fb);}else{fb();}
+    function fb(){var ta=document.createElement('textarea');ta.value=v;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}document.body.removeChild(ta);say(label||'Copied');}
+  }
+  document.querySelectorAll('[data-copy]').forEach(function(el){el.addEventListener('click',function(){copy(el.getAttribute('data-copy'),el.classList.contains('discord')?'Discord copied: yyexee':'Copied');});});
+
+  var tree=[{id:'docs',label:'📁 docs'},{id:'src',label:'📁 src'},{id:'assets',label:'📁 assets'},{id:'release',label:'🗜 release.zip'}];
+  var data={
+    docs:[{n:'index.html',s:'18.2 KB',t:'html'},{n:'README.md',s:'2.1 KB',t:'text'},{n:'design.png',s:'240 KB',t:'image'}],
+    src:[{n:'main.rs',s:'4.8 KB',t:'code'},{n:'explorer.rs',s:'12.4 KB',t:'code'},{n:'preview.rs',s:'6.1 KB',t:'code'}],
+    assets:[{n:'logo.svg',s:'3.2 KB',t:'image'},{n:'icon.png',s:'18 KB',t:'image'}],
+    release:[{n:'arke-3.3.0.zip',s:'8.4 MB',t:'archive'},{n:'checksums.txt',s:'412 B',t:'text'}]
+  };
+  var current='docs';
+  var treeEl=document.getElementById('tree'),filesEl=document.getElementById('files'),preview=document.getElementById('preview'),filter=document.getElementById('filter'),crumb=document.getElementById('crumb');
+  function renderTree(){
+    treeEl.innerHTML='';
+    tree.forEach(function(t){
+      var d=document.createElement('div');
+      d.className='item'+(t.id===current?' on':'');
+      d.textContent=t.label;
+      d.addEventListener('click',function(){current=t.id;renderTree();renderFiles();});
+      treeEl.appendChild(d);
+    });
+  }
+  function renderFiles(){
+    crumb.textContent='C:\\Projects\\arke\\'+current;
+    var f=filter.value.trim().toLowerCase();
+    filesEl.innerHTML='';
+    data[current].filter(function(x){return x.n.toLowerCase().indexOf(f)>=0;}).forEach(function(x){
+      var d=document.createElement('div');
+      d.className='file';
+      d.innerHTML='<span>'+x.n+'</span><span class="sz">'+x.s+'</span>';
+      d.addEventListener('click',function(){
+        document.querySelectorAll('.file').forEach(function(y){y.classList.remove('on');});
+        d.classList.add('on');
+        var glyph=x.t==='code'?'⌘':x.t==='image'?'◧':x.t==='archive'?'🗜':'▤';
+        preview.innerHTML='<b>'+x.n+'</b><div class="thumb">'+glyph+'</div><div class="meta">size: '+x.s+'<br>type: '+x.t+'<br>folder: '+current+'<br>loaded in 0.4 ms</div>';
+      });
+      filesEl.appendChild(d);
+    });
+  }
+  filter.addEventListener('input',renderFiles);
+  renderTree();renderFiles();
+})();
+</script>
+</body>
+</html>
