@@ -1,0 +1,4 @@
+﻿User-agent: *
+Allow: /
+
+Sitemap: https://khang99kl.github.io/arke/sitemap.xml
