@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://khang99kl.github.io/arke/"><img src="docs/assets/banner.svg" alt="Arke" width="100%"></a>
+  <a href="https://khang99kl.github.io/arke/"><img src="https://github.com/khang99kl/arke/raw/main/docs/assets/banner.svg" alt="Arke" width="100%"></a>
 </p>
 
 <p align="center"><a href="https://khang99kl.github.io/arke/"><b>📚 Documentation & Tutorial</b></a></p>
